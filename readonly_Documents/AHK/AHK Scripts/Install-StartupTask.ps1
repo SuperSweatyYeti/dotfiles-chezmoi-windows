@@ -8,8 +8,14 @@
 $taskName = "StartAutoHotkeyScriptsElevated"
 $scriptPath = Join-Path $PSScriptRoot "Start-AutoHotkey.ps1"
 
-# Prefer pwsh (PowerShell 7+), fall back to powershell.exe (Windows PowerShell 5.1)
-$psExe = if (Get-Command pwsh -ErrorAction SilentlyContinue) { "pwsh" } else { "powershell" }
+# Prefer PowerShell 7+, fall back to Windows PowerShell.
+# Use the full executable path since Task Scheduler is more reliable with absolute paths.
+$psCmd = Get-Command pwsh -ErrorAction SilentlyContinue
+if ($psCmd) {
+    $psExe = $psCmd.Source
+} else {
+    $psExe = (Get-Command powershell).Source
+}
 
 # Must run as admin to create the task
 if (-not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
