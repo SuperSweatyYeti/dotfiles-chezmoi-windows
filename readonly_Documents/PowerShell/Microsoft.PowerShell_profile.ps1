@@ -113,6 +113,11 @@ function sshnt {
     & 'C:\Windows\System32\OpenSSH\ssh.exe' @args
 }
 
+# SSH into hermes on duster
+function hermes-remote {
+    ssh -t duster@192.168.23.100 hermes @args
+}
+
 ###############################
 # Active Directory Stuff
 ###############################
