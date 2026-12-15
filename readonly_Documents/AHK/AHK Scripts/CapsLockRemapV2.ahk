@@ -25,7 +25,7 @@ global ctrlPressed := false  ; Track Ctrl state to prevent stuck keys
 ; ====== Core Remapping Logic ======
 
 ; Primary CapsLock handler - converts to Ctrl
-$CapsLock:: {
+*CapsLock:: {
     global ctrlPressed, isRemapEnabled
     
     if (!isRemapEnabled) {
@@ -39,13 +39,13 @@ $CapsLock:: {
     
     ; Send Ctrl down and track state
     if (!ctrlPressed) {
-        Send "{Ctrl down}"
+        Send "{Blind}{Ctrl down}"
         ctrlPressed := true
     }
 }
 
 ; CapsLock release handler
-$CapsLock up:: {
+*CapsLock up:: {
     global ctrlPressed, isRemapEnabled
     
     if (!isRemapEnabled) {
@@ -54,7 +54,7 @@ $CapsLock up:: {
     
     ; Release Ctrl and update state
     if (ctrlPressed) {
-        Send "{Ctrl up}"
+        Send "{Blind}{Ctrl up}"
         ctrlPressed := false
     }
 }
