@@ -1,6 +1,32 @@
 -- Shell "profiles": each one is an action that opens a new tab running that shell.
 -- Run from the command palette (search "New Tab"), a key binding, or `rex do <name>`.
 
+-- Color schemes. Each shell sends its scheme to its own tab as it starts, so other tabs
+-- keep the app's theme. To add one, copy an entry and change the colors.
+local classic_palette = {  -- the original 16 Windows console colors
+  "#000000", "#800000", "#008000", "#808000", "#000080", "#800080", "#008080", "#C0C0C0",
+  "#808080", "#FF0000", "#00FF00", "#FFFF00", "#0000FF", "#FF00FF", "#00FFFF", "#FFFFFF",
+}
+local soft_palette = {  -- muted versions of the same colors, easier to read on blue
+  "#0B1F3A", "#D98080", "#8FBF8F", "#D6BC7A", "#7FA6D9", "#B99AD0", "#7DBDC2", "#C3CBD8",
+  "#7C8CA5", "#E89A9A", "#A8D3A2", "#E6D195", "#9DBEE8", "#CDB2E0", "#9AD2D6", "#E4E9F0",
+}
+local schemes = {
+  powershell_blue = { fg = "#CDD5E1", bg = "#12294B", cursor = "#CDD5E1", palette = soft_palette },
+  dos_black       = { fg = "#C0C0C0", bg = "#000000", cursor = "#C0C0C0", palette = classic_palette },
+  ubuntu          = { fg = "#EEEEEC", bg = "#300A24", cursor = "#FFFFFF" },
+}
+
+-- The escape sequences that apply a scheme
+local function colors(name)
+  local c = schemes[name]
+  local out = "\27]10;" .. c.fg .. "\7\27]11;" .. c.bg .. "\7\27]12;" .. c.cursor .. "\7"
+  for i, color in ipairs(c.palette or {}) do
+    out = out .. "\27]4;" .. (i - 1) .. ";" .. color .. "\7"
+  end
+  return out
+end
+
 local function shell_profile(name, title, command, label)
   rex.action{
     name     = name,
@@ -21,9 +47,9 @@ local function shell_profile(name, title, command, label)
 end
 
 shell_profile("tab_pwsh",       "New Tab: PowerShell 7",          { "pwsh.exe", "-NoLogo", "-NoExit", "-Command", "$Host.UI.RawUI.WindowTitle = 'pwsh'" },       "pwsh powershell 7")
-shell_profile("tab_powershell", "New Tab: Windows Powershell", { "powershell.exe", "-NoLogo", "-NoExit", "-Command", "$Host.UI.RawUI.WindowTitle = 'win pwsh'" }, "powershell windows 5.1")
-shell_profile("tab_cmd",        "New Tab: Command Prompt",        { "cmd.exe" },                   "cmd command prompt")
-shell_profile("tab_wsl",        "New Tab: WSL",                   { "wsl.exe", "~" },              "wsl linux ubuntu bash")
+shell_profile("tab_powershell", "New Tab: Windows Powershell", { "powershell.exe", "-NoLogo", "-NoExit", "-Command", "$Host.UI.RawUI.WindowTitle = 'win pwsh'; [Console]::Write('" .. colors("powershell_blue") .. "')" }, "powershell windows 5.1")
+shell_profile("tab_cmd",        "New Tab: Command Prompt",        { "cmd.exe", "/k", "<nul set /p =" .. colors("dos_black") },                   "cmd command prompt")
+shell_profile("tab_wsl",        "New Tab: WSL",                   { "wsl.exe", "~", "-e", "sh", "-c", "printf %s '" .. colors("ubuntu") .. "'; exec $SHELL -l" },              "wsl linux ubuntu bash")
 
 rex.bind("ctrl+alt+1", "tab_pwsh")
 rex.bind("ctrl+alt+2", "tab_powershell")
