@@ -39,7 +39,8 @@ global ctrlPressed := false  ; Track Ctrl state to prevent stuck keys
     
     ; Send Ctrl down and track state
     if (!ctrlPressed) {
-        Send "{Blind}{Ctrl down}"
+        ;Send "{Blind}{Ctrl down}"
+        Send "{Ctrl down}"
         ctrlPressed := true
     }
 }
