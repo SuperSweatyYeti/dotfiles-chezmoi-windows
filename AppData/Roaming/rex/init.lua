@@ -27,7 +27,10 @@ local function colors(name)
   return out
 end
 
+local profile_commands = {}  -- action name -> startup command, reused when splitting
+
 local function shell_profile(name, title, command, label)
+  profile_commands[name] = command
   rex.action{
     name     = name,
     title    = title,
@@ -51,6 +54,53 @@ shell_profile("tab_powershell", "New Tab: Windows Powershell", { "powershell.exe
 shell_profile("tab_cmd",        "New Tab: Command Prompt",        { "cmd.exe", "/k", "<nul set /p =" .. colors("dos_black") },                   "cmd command prompt")
 shell_profile("tab_wsl",        "New Tab: WSL",                   { "wsl.exe", "~", "-e", "sh", "-c", "printf %s '" .. colors("ubuntu") .. "'; exec $SHELL -l" },              "wsl linux ubuntu bash")
 
+-- Splits keep the profile of the pane they come from: same shell, same colors.
+-- Any other pane (PowerShell 7, SSH, remote hosts) gets Rex's normal split.
+local split_profiles = {
+  ["powershell.exe"] = "tab_powershell",
+  ["cmd.exe"]        = "tab_cmd",
+  ["wsl.exe"]        = "tab_wsl",
+}
+
+local function split_pane(ctx, direction)
+  local command, cwd
+  if ctx.block_id and not ctx.server then
+    local p = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
+    local child = p and p.child
+    if child then
+      command = profile_commands[split_profiles[(child.name or ""):lower()]]
+      cwd = child.cwd
+    end
+  end
+  if not command then
+    rex.client.queue("pane.split." .. direction)
+    return
+  end
+  local _, err = rex.session.new_split{
+    anchor_id = ctx.block_id,
+    direction = (direction == "left" or direction == "right") and "horizontal" or "vertical",
+    side      = (direction == "left" or direction == "up") and "before" or "after",
+    focus     = true,
+    layout    = rex.layout.block{
+      flavor  = "com.superlogical.terminal.shell",
+      options = { command = command, shell = "none", cwd = cwd },
+    },
+  }
+  if err ~= nil then error(err, 0) end
+end
+
+for _, direction in ipairs({ "left", "right", "up", "down" }) do
+  rex.action{
+    name     = "split_" .. direction,
+    -- Direction first, so typing "right" in the palette matches the start of the title
+    title    = direction:sub(1, 1):upper() .. direction:sub(2) .. " Split (Same Profile)",
+    keywords = direction .. " split pane " .. direction,
+    category = "Pane",
+    run      = function(ctx, args) split_pane(ctx, direction) end,
+  }
+end
+rex.bind("ctrl+d", "split_right")
+rex.bind("ctrl+shift+d", "split_down")
 rex.bind("ctrl+alt+1", "tab_pwsh")
 rex.bind("ctrl+alt+2", "tab_powershell")
 rex.bind("ctrl+alt+3", "tab_cmd")
@@ -62,6 +112,10 @@ rex.unbind("ctrl+v")
 -- Switch tabs
 rex.bind("ctrl+shift+[", "client.tab.previous")
 rex.bind("ctrl+shift+]", "client.tab.next")
+
+-- Close the pane or the whole tab
+rex.bind("ctrl+q", "pane.close")
+rex.bind("ctrl+shift+q", "client.tab.close")
 
 -- Ctrl+B also opens the command palette (as well as Ctrl+Shift+P)
 rex.bind("ctrl+b", "client.palette.toggle")
