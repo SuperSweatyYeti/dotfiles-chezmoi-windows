@@ -56,6 +56,9 @@ rex.bind("ctrl+alt+2", "tab_powershell")
 rex.bind("ctrl+alt+3", "tab_cmd")
 rex.bind("ctrl+alt+4", "tab_wsl")
 
+-- Paste with Ctrl+Shift+V only. Ctrl+V goes to the program in the terminal instead.
+rex.unbind("ctrl+v")
+
 -- Switch tabs
 rex.bind("ctrl+shift+[", "client.tab.previous")
 rex.bind("ctrl+shift+]", "client.tab.next")
