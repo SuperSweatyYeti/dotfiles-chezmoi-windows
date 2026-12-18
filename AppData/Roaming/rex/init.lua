@@ -44,6 +44,14 @@ local function shell_profile(name, title, command, label)
         },
       }
       if err ~= nil then error(err, 0) end
+      -- The app picks its own visible tab, so ask it to show the new one. Only for
+      -- the palette and shortcuts: for `rex do` the app refuses unless Remote Control is on.
+      if ctx.origin == "palette" or ctx.origin == "key" then
+        rex.client.queue("session.select", {
+          session_id = ctx.session_id or rex.session_id,
+          window_id  = w.window_id,
+        })
+      end
       return { window_id = w.window_id }
     end,
   }
